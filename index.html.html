@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jungle Saga Cafe - Digital Menu</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f2f7f4; color: #1b2e23; padding-bottom: 110px; }
+    header { background: linear-gradient(135deg, #1b4332, #2d6a4f); color: #fff; padding: 20px; text-align: center; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    header h1 { margin: 0; font-size: 1.45rem; letter-spacing: 0.5px; }
+    header p { margin: 4px 0 0; font-size: 0.8rem; opacity: 0.85; }
+    .table-badge { display: inline-block; background: #95d5b2; color: #081c15; font-weight: 800; padding: 4px 14px; border-radius: 20px; font-size: 0.85rem; margin-top: 10px; }
+    .container { max-width: 500px; margin: 16px auto; padding: 0 16px; }
+    .category { font-size: 1.1rem; font-weight: 700; color: #1b4332; margin: 22px 0 10px; border-bottom: 2px solid #b7e4c7; padding-bottom: 4px; }
+    .item-card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(27, 67, 50, 0.08); }
+    .item-info h3 { margin: 0 0 4px; font-size: 1rem; color: #081c15; }
+    .item-info p { margin: 0 0 6px; font-size: 0.82rem; color: #52796f; }
+    .price { font-weight: 700; color: #2d6a4f; }
+    .controls { display: flex; align-items: center; gap: 10px; }
+    .btn-qty { width: 32px; height: 32px; border: none; border-radius: 8px; background: #d8f3dc; color: #1b4332; font-weight: bold; font-size: 1.1rem; cursor: pointer; }
+    .btn-qty:active { background: #95d5b2; }
+    .qty-val { font-weight: bold; min-width: 18px; text-align: center; }
+    .notes-box { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #b7e4c7; margin-top: 16px; font-size: 0.9rem; resize: none; }
+    .cart-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #081c15; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 -2px 10px rgba(0,0,0,0.2); }
+    .order-btn { background: #25D366; color: #fff; border: none; padding: 12px 20px; border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; }
+    .order-btn:disabled { background: #555; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🌿 Jungle Saga Cafe</h1>
+    <p>Amrutdham, Nashik</p>
+    <div class="table-badge" id="tableDisplay">Table: Counter</div>
+  </header>
+
+  <div class="container">
+    <div id="menuContainer"></div>
+    <textarea id="orderNotes" class="notes-box" rows="2" placeholder="Any cooking instructions? (e.g., extra spicy, less ice...)"></textarea>
+  </div>
+
+  <div class="cart-bar">
+    <div>
+      <div style="font-size: 0.8rem; opacity: 0.85;">Total Bill</div>
+      <div style="font-size: 1.25rem; font-weight: bold;">₹<span id="totalPrice">0</span></div>
+    </div>
+    <button class="order-btn" id="orderBtn" onclick="sendOrder()" disabled>Send Order 📲</button>
+  </div>
+
+  <script>
+    // Put YOUR number here for the demo; change to the cafe's number once they say yes!
+    const CAFE_WHATSAPP = "917385839843";
+
+    const menuItems = [
+      { id: 1, category: "🍟 Fries & Quick Bites", name: "Peri Peri Cheese Fries", desc: "Crispy fries loaded with peri-peri spice & melted cheese", price: 140 },
+      { id: 2, category: "🍔 Burgers & Pizzas", name: "Jungle Special Veg Burger", desc: "Double patty burger with signature house sauce", price: 130 },
+      { id: 3, category: "🍔 Burgers & Pizzas", name: "Margherita Cheese Pizza", desc: "Classic stone-baked pizza with mozzarella", price: 180 },
+      { id: 4, category: "🍹 Mojitos & Coolers", name: "Virgin Mint Mojito", desc: "Fresh lime, mint leaves & chilled soda", price: 110 },
+      { id: 5, category: "☕ Hot & Cold Brews", name: "Thick Cold Coffee", desc: "Creamy blended cold coffee topped with choco drizzle", price: 120 },
+      { id: 6, category: "☕ Hot & Cold Brews", name: "Refreshing Lemon Tea", desc: "Hot brewed tea with a zesty lemon twist", price: 60 },
+      { id: 7, category: "🍫 Desserts", name: "Sizzling Brownie with Ice Cream", desc: "Hot chocolate brownie served on a sizzler plate", price: 170 }
+    ];
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const tableNumber = urlParams.get("table") || "Counter";
+    document.getElementById("tableDisplay").innerText = `Table: ${tableNumber}`;
+
+    const cart = {};
+
+    function renderMenu() {
+      const container = document.getElementById("menuContainer");
+      const categories = [...new Set(menuItems.map(item => item.category))];
+
+      categories.forEach(cat => {
+        const catTitle = document.createElement("div");
+        catTitle.className = "category";
+        catTitle.innerText = cat;
+        container.appendChild(catTitle);
+
+        menuItems.filter(item => item.category === cat).forEach(item => {
+          const card = document.createElement("div");
+          card.className = "item-card";
+          card.innerHTML = `
+            <div class="item-info">
+              <h3>${item.name}</h3>
+              <p>${item.desc}</p>
+              <div class="price">₹${item.price}</div>
+            </div>
+            <div class="controls">
+              <button class="btn-qty" onclick="updateQty(${item.id}, -1)">-</button>
+              <span class="qty-val" id="qty-${item.id}">0</span>
+              <button class="btn-qty" onclick="updateQty(${item.id}, 1)">+</button>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      });
+    }
+
+    function updateQty(id, change) {
+      cart[id] = (cart[id] || 0) + change;
+      if (cart[id] < 0) cart[id] = 0;
+      document.getElementById(`qty-${id}`).innerText = cart[id];
+      calculateTotal();
+    }
+
+    function calculateTotal() {
+      let total = 0;
+      let count = 0;
+      for (const id in cart) {
+        if (cart[id] > 0) {
+          const item = menuItems.find(m => m.id == id);
+          total += item.price * cart[id];
+          count += cart[id];
+        }
+      }
+      document.getElementById("totalPrice").innerText = total;
+      document.getElementById("orderBtn").disabled = count === 0;
+    }
+
+    function sendOrder() {
+      let message = `🌿 *JUNGLE SAGA CAFE - Table ${tableNumber}*\n------------------------\n`;
+      let total = 0;
+
+      for (const id in cart) {
+        if (cart[id] > 0) {
+          const item = menuItems.find(m => m.id == id);
+          const subtotal = item.price * cart[id];
+          total += subtotal;
+          message += `• ${cart[id]}x ${item.name} = ₹${subtotal}\n`;
+        }
+      }
+
+      const notes = document.getElementById("orderNotes").value.trim();
+      if (notes) {
+        message += `\n📝 *Note:* ${notes}\n`;
+      }
+
+      message += `------------------------\n*Total Payable: ₹${total}*`;
+      const encodedMsg = encodeURIComponent(message);
+      window.open(`https://wa.me/${CAFE_WHATSAPP}?text=${encodedMsg}`, "_blank");
+    }
+
+    renderMenu();
+  </script>
+</body>
+</html>
