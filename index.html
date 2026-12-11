@@ -6,7 +6,7 @@
   <title>Jungle Saga Cafe - Digital Menu</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f2f7f4; color: #1b2e23; padding-bottom: 110px; }
+    body { margin: 0; background: #f2f7f4; color: #1b2e23; padding-bottom: 120px; }
     header { background: linear-gradient(135deg, #1b4332, #2d6a4f); color: #fff; padding: 20px; text-align: center; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
     header h1 { margin: 0; font-size: 1.45rem; letter-spacing: 0.5px; }
     header p { margin: 4px 0 0; font-size: 0.8rem; opacity: 0.85; }
@@ -22,8 +22,11 @@
     .btn-qty:active { background: #95d5b2; }
     .qty-val { font-weight: bold; min-width: 18px; text-align: center; }
     .notes-box { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #b7e4c7; margin-top: 16px; font-size: 0.9rem; resize: none; }
-    .cart-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #081c15; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 -2px 10px rgba(0,0,0,0.2); }
-    .order-btn { background: #25D366; color: #fff; border: none; padding: 12px 20px; border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; }
+    .policy-note { font-size: 0.78rem; color: #52796f; text-align: center; margin-top: 14px; background: #e8f5e9; padding: 8px 12px; border-radius: 8px; }
+    .cart-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #081c15; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 -2px 10px rgba(0,0,0,0.2); }
+    .btn-group { display: flex; gap: 8px; }
+    .cancel-btn { background: #d90429; color: #fff; border: none; padding: 12px 14px; border-radius: 10px; font-weight: bold; font-size: 0.9rem; cursor: pointer; }
+    .order-btn { background: #25D366; color: #fff; border: none; padding: 12px 18px; border-radius: 10px; font-weight: bold; font-size: 0.95rem; cursor: pointer; }
     .order-btn:disabled { background: #555; cursor: not-allowed; }
   </style>
 </head>
@@ -38,18 +41,21 @@
   <div class="container">
     <div id="menuContainer"></div>
     <textarea id="orderNotes" class="notes-box" rows="2" placeholder="Any cooking instructions? (e.g., extra spicy, less ice...)"></textarea>
+    <div class="policy-note">⏱️ Orders can be cancelled or modified within 3 minutes before kitchen preparation starts.</div>
   </div>
 
   <div class="cart-bar">
     <div>
-      <div style="font-size: 0.8rem; opacity: 0.85;">Total Bill</div>
-      <div style="font-size: 1.25rem; font-weight: bold;">₹<span id="totalPrice">0</span></div>
+      <div style="font-size: 0.78rem; opacity: 0.85;">Total Bill</div>
+      <div style="font-size: 1.2rem; font-weight: bold;">₹<span id="totalPrice">0</span></div>
     </div>
-    <button class="order-btn" id="orderBtn" onclick="sendOrder()" disabled>Send Order 📲</button>
+    <div class="btn-group">
+      <button class="cancel-btn" onclick="cancelOrder()">Cancel ❌</button>
+      <button class="order-btn" id="orderBtn" onclick="sendOrder()" disabled>Send Order 📲</button>
+    </div>
   </div>
 
   <script>
-    // Put YOUR number here for the demo; change to the cafe's number once they say yes!
     const CAFE_WHATSAPP = "917385839843";
 
     const menuItems = [
@@ -64,7 +70,7 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const tableNumber = urlParams.get("table") || "Counter";
-    document.getElementById("tableDisplay").innerText = `Table: ${tableNumber}`;
+    document.getElementById("tableDisplay").innerText = "Table: " + tableNumber;
 
     const cart = {};
 
@@ -101,7 +107,7 @@
     function updateQty(id, change) {
       cart[id] = (cart[id] || 0) + change;
       if (cart[id] < 0) cart[id] = 0;
-      document.getElementById(`qty-${id}`).innerText = cart[id];
+      document.getElementById("qty-" + id).innerText = cart[id];
       calculateTotal();
     }
 
@@ -120,7 +126,7 @@
     }
 
     function sendOrder() {
-      let message = `🌿 *JUNGLE SAGA CAFE - Table ${tableNumber}*\n------------------------\n`;
+      let message = "🌿 *JUNGLE SAGA CAFE - Table " + tableNumber + "*\n------------------------\n";
       let total = 0;
 
       for (const id in cart) {
@@ -128,21 +134,28 @@
           const item = menuItems.find(m => m.id == id);
           const subtotal = item.price * cart[id];
           total += subtotal;
-          message += `• ${cart[id]}x ${item.name} = ₹${subtotal}\n`;
+          message += "• " + cart[id] + "x " + item.name + " = ₹" + subtotal + "\n";
         }
       }
 
       const notes = document.getElementById("orderNotes").value.trim();
       if (notes) {
-        message += `\n📝 *Note:* ${notes}\n`;
+        message += "\n📝 *Note:* " + notes + "\n";
       }
 
-      message += `------------------------\n*Total Payable: ₹${total}*`;
+      message += "------------------------\n*Total Payable: ₹" + total + "*";
       const encodedMsg = encodeURIComponent(message);
-      window.open(`https://wa.me/${CAFE_WHATSAPP}?text=${encodedMsg}`, "_blank");
+      window.open("https://wa.me" + CAFE_WHATSAPP + "?text=" + encodedMsg, "_blank");
+    }
+
+    function cancelOrder() {
+      if (!confirm("Do you want to send a cancellation request for Table " + tableNumber + "?")) return;
+      let msg = "❌ *CANCEL ORDER REQUEST - Table " + tableNumber + "*\nPlease cancel my recent order from this table.";
+      window.open("https://wa.me" + CAFE_WHATSAPP + "?text=" + encodeURIComponent(msg), "_blank");
     }
 
     renderMenu();
   </script>
 </body>
 </html>
+
