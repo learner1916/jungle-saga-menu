@@ -145,13 +145,14 @@
 
       message += "------------------------\n*Total Payable: ₹" + total + "*";
       const encodedMsg = encodeURIComponent(message);
-window.location.href = "whatsapp://send?phone=" + CAFE_WHATSAPP + "&text=" + encodedMsg;
+      window.location.href = "whatsapp://send?phone=" + CAFE_WHATSAPP + "&text=" + encodedMsg;
+    }
 
     function cancelOrder() {
       if (!confirm("Do you want to send a cancellation request for Table " + tableNumber + "?")) return;
       let msg = "❌ *CANCEL ORDER REQUEST - Table " + tableNumber + "*\nPlease cancel my recent order from this table.";
- window.location.href = "whatsapp://send?phone=" + CAFE_WHATSAPP + "&text=" + encodeURIComponent(msg);
-
+      window.location.href = "whatsapp://send?phone=" + CAFE_WHATSAPP + "&text=" + encodeURIComponent(msg);
+    }
 
     renderMenu();
   </script>
