@@ -145,13 +145,13 @@
 
       message += "------------------------\n*Total Payable: ₹" + total + "*";
       const encodedMsg = encodeURIComponent(message);
-      window.open("https://wa.me" + CAFE_WHATSAPP + "?text=" + encodedMsg, "_blank");
+      window.open("https://wa.me/" + CAFE_WHATSAPP + "?text=" + encodedMsg, "_blank");
     }
 
     function cancelOrder() {
       if (!confirm("Do you want to send a cancellation request for Table " + tableNumber + "?")) return;
       let msg = "❌ *CANCEL ORDER REQUEST - Table " + tableNumber + "*\nPlease cancel my recent order from this table.";
-      window.open("https://wa.me" + CAFE_WHATSAPP + "?text=" + encodeURIComponent(msg), "_blank");
+      window.open("https://wa.me/" + CAFE_WHATSAPP + "?text=" + encodeURIComponent(msg), "_blank");
     }
 
     renderMenu();
